@@ -1,0 +1,181 @@
+{
+  "entities": {
+    "Department": {
+      "title": "Department",
+      "description": "Khoa chuyên môn của bệnh viện",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Mã khoa" },
+        "name": { "type": "string", "description": "Tên khoa" },
+        "icon": { "type": "string", "description": "Tên icon Lucide" },
+        "description": { "type": "string", "description": "Mô tả khoa" },
+        "highlights": { "type": "array", "description": "Các điểm nổi bật" },
+        "imageUrl": { "type": "string", "description": "Link ảnh chụp khoa" },
+        "rooms": { "type": "array", "description": "Danh sách phòng khám trực thuộc khoa" }
+      },
+      "required": ["id", "name", "icon", "description"]
+    },
+    "Doctor": {
+      "title": "Doctor",
+      "description": "Bác sĩ làm việc tại bệnh viện",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Mã bác sĩ" },
+        "doctorCode": { "type": "string", "description": "Mã hiển thị (phục vụ đồng bộ/nhận biết)" },
+        "name": { "type": "string", "description": "Họ và tên bác sĩ" },
+        "title": { "type": "string", "description": "Chức danh (BSCKI, ThS, v.v.)" },
+        "specialtyId": { "type": "string", "description": "ID chuyên khoa thuộc về" },
+        "specialtyName": { "type": "string", "description": "Tên chuyên khoa" },
+        "imageUrl": { "type": "string", "description": "Link ảnh chân dung" },
+        "experience": { "type": "string", "description": "Kinh nghiệm làm việc" },
+        "rating": { "type": "number", "description": "Đánh giá sao" },
+        "room": { "type": "string", "description": "Phòng khám làm việc" },
+        "currentSchedule": { "type": "array", "description": "Danh sách các ngày làm việc" },
+        "workStatus": { "type": "string", "description": "Tình trạng làm việc (Đang làm việc, Đang trống lịch, Nghỉ phép, Đã nghỉ hưu...)" }
+      },
+      "required": ["id", "name", "title", "specialtyId", "specialtyName", "imageUrl", "experience", "rating", "room"]
+    },
+    "Booking": {
+      "title": "Booking",
+      "description": "Hồ sơ đăng ký khám và kết quả khám bệnh",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Mã phiếu đăng ký khám" },
+        "patientName": { "type": "string", "description": "Tên bệnh nhân" },
+        "patientPhone": { "type": "string", "description": "Số điện thoại liên lạc" },
+        "patientEmail": { "type": "string", "description": "Email liên lạc" },
+        "dob": { "type": "string", "description": "Ngày sinh" },
+        "gender": { "type": "string", "enum": ["Nam", "Nữ", "Khác"], "description": "Giới tính" },
+        "cccd": { "type": "string", "description": "Số CCCD" },
+        "appointmentDate": { "type": "string", "description": "Ngày hẹn khám" },
+        "appointmentTime": { "type": "string", "description": "Giờ hẹn khám" },
+        "departmentId": { "type": "string", "description": "ID chuyên khoa" },
+        "departmentName": { "type": "string", "description": "Tên chuyên khoa" },
+        "doctorId": { "type": "string", "description": "ID bác sĩ khám" },
+        "doctorName": { "type": "string", "description": "Họ tên bác sĩ khám" },
+        "reason": { "type": "string", "description": "Triệu chứng/Lý do khám" },
+        "status": { "type": "string", "enum": ["Pending", "Confirmed", "Checked-In", "Completed", "Cancelled"], "description": "Trạng thái tiếp nhận" },
+        "insuranceCode": { "type": "string", "description": "Số bảo hiểm y tế" },
+        "queueNumber": { "type": "string", "description": "Số thứ tự phòng khám (STT)" },
+        "createdAt": { "type": "string", "description": "Ngày tạo phiếu" },
+        "paymentStatus": { "type": "string", "enum": ["Unpaid", "Paid"], "description": "Trạng thái thanh toán dịch vụ" },
+        "paymentMethod": { "type": "string", "description": "Hình thức đóng viện phí" },
+        "paymentAmount": { "type": "number", "description": "Số tiền điện tử" },
+        "scheduleId": { "type": "string", "description": "ID ca trực làm việc liên kết" },
+        "patientAccountId": { "type": "string", "description": "ID tài khoản bệnh nhân liên kết" },
+        "examinationResult": { "type": "object", "description": "Chi tiết kết quả khám (triệu chứng, chẩn đoán, lời dặn, đơn thuốc, danh sách ảnh bệnh án)" }
+      },
+      "required": ["id", "patientName", "patientPhone", "dob", "gender", "appointmentDate", "appointmentTime", "departmentId", "departmentName", "status", "queueNumber", "createdAt", "paymentStatus"]
+    },
+    "Schedule": {
+      "title": "Schedule",
+      "description": "Ca trực hẹn lịch làm việc của Bác sĩ",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "ID ca trực" },
+        "doctorId": { "type": "string", "description": "ID bác sĩ trực" },
+        "doctorName": { "type": "string", "description": "Họ tên bác sĩ" },
+        "departmentId": { "type": "string", "description": "ID khoa trực" },
+        "departmentName": { "type": "string", "description": "Tên khoa trực" },
+        "date": { "type": "string", "description": "Ngày trực" },
+        "timeSlot": { "type": "string", "description": "Khung giờ trực khám" },
+        "shiftType": { "type": "string", "description": "Loại ca trực" },
+        "room": { "type": "string", "description": "Phòng hoặc khu vực trực" },
+        "status": { "type": "string", "description": "Trạng thái ca trực" },
+        "note": { "type": "string", "description": "Ghi chú phân công ca trực" },
+        "maxPatients": { "type": "number", "description": "Số bệnh nhân tối đa" },
+        "currentPatients": { "type": "number", "description": "Số bệnh nhân đã hẹn" }
+      },
+      "required": ["id", "doctorId", "doctorName", "date", "timeSlot", "maxPatients", "currentPatients"]
+    },
+    "Medicine": {
+      "title": "Medicine",
+      "description": "Thông tin thuốc trong kho dược",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Mã thuốc" },
+        "name": { "type": "string", "description": "Tên biệt dược/hoạt chất" },
+        "type": { "type": "string", "description": "Nhóm dược lý" },
+        "unit": { "type": "string", "description": "Đơn vị tính" },
+        "stock": { "type": "number", "description": "Tồn kho thực tế" },
+        "price": { "type": "number", "description": "Đơn giá bán sỉ/lẻ" },
+        "usage": { "type": "string", "description": "Cách dùng tiêu chuẩn" },
+        "specialtyId": { "type": "string", "description": "ID Khoa phụ trách sử dụng chính" },
+        "specialtyName": { "type": "string", "description": "Tên khoa phụ trách" }
+      },
+      "required": ["id", "name", "type", "unit", "stock", "price"]
+    },
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Tài khoản người dùng trong hệ thống",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Mã định danh" },
+        "username": { "type": "string", "description": "Tên đăng nhập / Số điện thoại đăng nhập" },
+        "fullName": { "type": "string", "description": "Họ và tên hiển thị đầy đủ" },
+        "role": { "type": "string", "enum": ["Patient", "Doctor", "Receptionist", "Admin"], "description": "Phân quyền vai trò" },
+        "phone": { "type": "string", "description": "Đọc Số điện thoại" },
+        "email": { "type": "string", "description": "Thư điện tử" },
+        "cccd": { "type": "string", "description": "Căn cước công dân hoặc Hộ chiếu" },
+        "insuranceCode": { "type": "string", "description": "Mã thẻ Bảo hiểm y tế (BHYT)" },
+        "gender": { "type": "string", "description": "Giới tính" },
+        "dob": { "type": "string", "description": "Ngày tháng năm sinh" },
+        "address": { "type": "string", "description": "Địa chỉ thường trú" },
+        "specialtyId": { "type": "string", "description": "ID chuyên khoa (dành cho bác sĩ)" },
+        "status": { "type": "string", "enum": ["Active", "Locked"], "description": "Tình trạng tài khoản" }
+      },
+      "required": ["id", "username", "fullName", "role", "status"]
+    },
+    "NewsArticle": {
+      "title": "NewsArticle",
+      "description": "Bài viết tin tức sức khỏe, thông báo và kiến thức y tế",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Mã bài viết" },
+        "title": { "type": "string", "description": "Tiêu đề bài viết" },
+        "category": { "type": "string", "enum": ["tin-tuc", "kien-thuc", "thong-bao"], "description": "Phân loại bài viết" },
+        "summary": { "type": "string", "description": "Tóm tắt bài viết ngắn" },
+        "content": { "type": "string", "description": "Nội dung bài viết" },
+        "publishDate": { "type": "string", "description": "Ngày xuất bản" },
+        "readTime": { "type": "string", "description": "Thời gian đọc dự kiến" },
+        "imageUrl": { "type": "string", "description": "Ảnh bìa bài viết" },
+        "author": { "type": "string", "description": "Tác giả hoặc đơn vị biên soạn" },
+        "views": { "type": "number", "description": "Số lượt xem bài viết" },
+        "likes": { "type": "number", "description": "Số lượt thả tim bài viết" },
+        "shares": { "type": "number", "description": "Số lượt chia sẻ bài viết" },
+        "galleryImages": { "type": "array", "description": "Danh sách ảnh tích hợp trong nội dung bài viết" }
+      },
+      "required": ["id", "title", "category", "summary", "content", "publishDate"]
+    }
+  },
+  "firestore": {
+    "departments": {
+      "schema": "Department",
+      "description": "Danh sách các khoa khám bệnh của bệnh viện"
+    },
+    "doctors": {
+      "schema": "Doctor",
+      "description": "Thông tin đội ngũ y bác sĩ lâm sàng và cận lâm sàng"
+    },
+    "bookings": {
+      "schema": "Booking",
+      "description": "Toàn bộ thông tin đăng ký hẹn và hồ sơ bệnh án điện tử"
+    },
+    "schedules": {
+      "schema": "Schedule",
+      "description": "Kế hoạch lịch trực làm việc của các bác sĩ theo ngày"
+    },
+    "medicines": {
+      "schema": "Medicine",
+      "description": "Danh mục quản lý và tồn kho dược phẩm nhà thuốc cấp phát"
+    },
+    "accounts": {
+      "schema": "UserAccount",
+      "description": "Các tài khoản đăng nhập quản lý nội bộ và tài khoản bệnh nhân"
+    },
+    "news": {
+      "schema": "NewsArticle",
+      "description": "Tin tức ngành y tế dự phòng và hoạt động y khoa"
+    }
+  }
+}

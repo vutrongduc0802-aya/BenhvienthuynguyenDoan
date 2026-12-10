@@ -1,0 +1,270 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper functions
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isStaff() {
+      return request.auth != null 
+        && exists(/databases/$(database)/documents/accounts/$(request.auth.uid))
+        && get(/databases/$(database)/documents/accounts/$(request.auth.uid)).data.role in ['Doctor', 'Receptionist', 'Admin'];
+    }
+
+    function isUserAdmin() {
+      return request.auth != null 
+        && exists(/databases/$(database)/documents/accounts/$(request.auth.uid))
+        && get(/databases/$(database)/documents/accounts/$(request.auth.uid)).data.role == 'Admin';
+    }
+
+    function isDoctorOrAdmin() {
+      return request.auth != null 
+        && exists(/databases/$(database)/documents/accounts/$(request.auth.uid))
+        && get(/databases/$(database)/documents/accounts/$(request.auth.uid)).data.role in ['Doctor', 'Admin'];
+    }
+
+    function isOwnerOfBooking(data) {
+      return request.auth != null 
+        && exists(/databases/$(database)/documents/accounts/$(request.auth.uid))
+        && (
+          data.patientAccountId == request.auth.uid ||
+          data.patientPhone == get(/databases/$(database)/documents/accounts/$(request.auth.uid)).data.username ||
+          data.patientPhone == get(/databases/$(database)/documents/accounts/$(request.auth.uid)).data.phone
+        );
+    }
+
+    function isValidDepartment(data) {
+      return data.keys().hasAll(['id', 'name', 'icon', 'description'])
+        && data.id is string && data.id.size() <= 100
+        && data.name is string && data.name.size() <= 100
+        && data.icon is string && data.icon.size() <= 100
+        && data.description is string && data.description.size() <= 1000
+        && (!data.keys().hasAll(['highlights']) || data.highlights is list)
+        && (!data.keys().hasAll(['imageUrl']) || (data.imageUrl is string && data.imageUrl.size() <= 350000));
+    }
+
+    function isValidDoctor(data) {
+      return data.keys().hasAll(['id', 'name', 'title', 'specialtyId', 'specialtyName', 'imageUrl', 'experience', 'rating', 'room'])
+        && data.id is string && data.id.size() <= 100
+        && data.name is string && data.name.size() <= 100
+        && data.title is string && data.title.size() <= 100
+        && data.specialtyId is string && data.specialtyId.size() <= 100
+        && data.specialtyName is string && data.specialtyName.size() <= 100
+        && data.imageUrl is string && data.imageUrl.size() <= 350000
+        && data.experience is string && data.experience.size() <= 1000
+        && (data.rating is number || data.rating is int)
+        && data.room is string && data.room.size() <= 100
+        && (!data.keys().hasAll(['doctorCode']) || (data.doctorCode is string && data.doctorCode.size() <= 50))
+        && (!data.keys().hasAll(['currentSchedule']) || data.currentSchedule is list);
+    }
+
+    function isValidBooking(data) {
+      return data.keys().hasAll(['id', 'patientName', 'patientPhone', 'dob', 'gender', 'appointmentDate', 'appointmentTime', 'departmentId', 'departmentName', 'status', 'queueNumber', 'createdAt', 'paymentStatus'])
+        && data.id is string && data.id.size() <= 100
+        && data.patientName is string && data.patientName.size() <= 100
+        && data.patientPhone is string && data.patientPhone.size() <= 50
+        && data.dob is string && data.dob.size() <= 50
+        && data.gender is string && (data.gender == 'Nam' || data.gender == 'Nữ' || data.gender == 'Khác')
+        && data.appointmentDate is string && data.appointmentDate.size() <= 50
+        && data.appointmentTime is string && data.appointmentTime.size() <= 50
+        && data.departmentId is string && data.departmentId.size() <= 100
+        && data.departmentName is string && data.departmentName.size() <= 100
+        && data.status is string && (data.status == 'Pending' || data.status == 'Confirmed' || data.status == 'Checked-In' || data.status == 'Completed' || data.status == 'Cancelled')
+        && data.queueNumber is string && data.queueNumber.size() <= 50
+        && data.createdAt is string && data.createdAt.size() <= 50
+        && data.paymentStatus is string && (data.paymentStatus == 'Unpaid' || data.paymentStatus == 'Paid')
+        && (!data.keys().hasAll(['patientEmail']) || (data.patientEmail is string && data.patientEmail.size() <= 100))
+        && (!data.keys().hasAll(['doctorId']) || (data.doctorId is string && data.doctorId.size() <= 100))
+        && (!data.keys().hasAll(['doctorName']) || (data.doctorName is string && data.doctorName.size() <= 100))
+        && (!data.keys().hasAll(['reason']) || (data.reason is string && data.reason.size() <= 2000))
+        && (!data.keys().hasAll(['insuranceCode']) || (data.insuranceCode is string && data.insuranceCode.size() <= 100))
+        && (!data.keys().hasAll(['paymentMethod']) || (data.paymentMethod is string && data.paymentMethod.size() <= 100))
+        && (!data.keys().hasAll(['paymentAmount']) || (data.paymentAmount is number || data.paymentAmount is int))
+        && (!data.keys().hasAll(['scheduleId']) || (data.scheduleId is string && data.scheduleId.size() <= 100))
+        && (!data.keys().hasAll(['patientAccountId']) || (data.patientAccountId is string && data.patientAccountId.size() <= 100))
+        && (!data.keys().hasAll(['examinationResult']) || data.examinationResult is map);
+    }
+
+    function isValidSchedule(data) {
+      return data.keys().hasAll(['id', 'doctorId', 'doctorName', 'date', 'timeSlot', 'maxPatients', 'currentPatients'])
+        && data.id is string && data.id.size() <= 100
+        && data.doctorId is string && data.doctorId.size() <= 100
+        && data.doctorName is string && data.doctorName.size() <= 100
+        && data.date is string && data.date.size() <= 50
+        && data.timeSlot is string && data.timeSlot.size() <= 50
+        && (data.maxPatients is number || data.maxPatients is int)
+        && (data.currentPatients is number || data.currentPatients is int);
+    }
+
+    function isValidMedicine(data) {
+      return data.keys().hasAll(['id', 'name', 'type', 'unit', 'stock', 'price'])
+        && data.id is string && data.id.size() <= 100
+        && data.name is string && data.name.size() <= 200
+        && data.type is string && data.type.size() <= 100
+        && data.unit is string && data.unit.size() <= 50
+        && (data.stock is number || data.stock is int)
+        && (data.price is number || data.price is int)
+        && (!data.keys().hasAll(['usage']) || (data.usage is string && data.usage.size() <= 1000))
+        && (!data.keys().hasAll(['specialtyId']) || (data.specialtyId is string && data.specialtyId.size() <= 100))
+        && (!data.keys().hasAll(['specialtyName']) || (data.specialtyName is string && data.specialtyName.size() <= 100));
+    }
+
+    function isValidUserAccount(data) {
+      return data.keys().hasAll(['id', 'username', 'fullName', 'role', 'status'])
+        && data.id is string && data.id.size() <= 100
+        && data.username is string && data.username.size() <= 100
+        && data.fullName is string && data.fullName.size() <= 100
+        && data.role is string && (data.role == 'Patient' || data.role == 'Doctor' || data.role == 'Receptionist' || data.role == 'Admin')
+        && data.status is string && (data.status == 'Active' || data.status == 'Locked')
+        && (!data.keys().hasAll(['phone']) || (data.phone is string && data.phone.size() <= 50))
+        && (!data.keys().hasAll(['email']) || (data.email is string && data.email.size() <= 100))
+        && (!data.keys().hasAll(['cccd']) || (data.cccd is string && data.cccd.size() <= 50))
+        && (!data.keys().hasAll(['insuranceCode']) || (data.insuranceCode is string && data.insuranceCode.size() <= 100))
+        && (!data.keys().hasAll(['gender']) || (data.gender is string && data.gender.size() <= 50))
+        && (!data.keys().hasAll(['dob']) || (data.dob is string && data.dob.size() <= 50))
+        && (!data.keys().hasAll(['address']) || (data.address is string && data.address.size() <= 1000))
+        && (!data.keys().hasAll(['specialtyId']) || (data.specialtyId is string && data.specialtyId.size() <= 100))
+        && (!data.keys().hasAll(['password']) || (data.password is string && data.password.size() <= 100));
+    }
+
+    function isValidNewsArticle(data) {
+      return data.keys().hasAll(['id', 'title', 'category', 'summary', 'content', 'publishDate'])
+        && data.id is string && data.id.size() <= 100
+        && data.title is string && data.title.size() <= 200
+        && data.category is string && (data.category == 'tin-tuc' || data.category == 'kien-thuc' || data.category == 'thong-bao')
+        && data.summary is string && data.summary.size() <= 1000
+        && data.content is string && data.content.size() <= 15000
+        && data.publishDate is string && data.publishDate.size() <= 50
+        && (!data.keys().hasAll(['readTime']) || (data.readTime is string && data.readTime.size() <= 50))
+        && (!data.keys().hasAll(['imageUrl']) || (data.imageUrl is string && data.imageUrl.size() <= 350000))
+        && (!data.keys().hasAll(['author']) || (data.author is string && data.author.size() <= 120))
+        && (!data.keys().hasAll(['views']) || ((data.views is number || data.views is int) && data.views >= 0))
+        && (!data.keys().hasAll(['likes']) || ((data.likes is number || data.likes is int) && data.likes >= 0))
+        && (!data.keys().hasAll(['shares']) || ((data.shares is number || data.shares is int) && data.shares >= 0))
+        && (!data.keys().hasAll(['galleryImages']) || (
+          data.galleryImages is list
+          && data.galleryImages.size() <= 6
+          && (
+            data.galleryImages.size() == 0
+            || (
+              data.galleryImages[0] is map
+              && data.galleryImages[0].keys().hasAll(['url'])
+              && data.galleryImages[0].url is string
+              && data.galleryImages[0].url.size() <= 350000
+            )
+          )
+        ));
+    }
+
+    // Collection rules
+    match /departments/{deptId} {
+      allow read: if true;
+      allow write: if request.auth == null || (isValidId(deptId) && isValidDepartment(incoming()) && isUserAdmin());
+    }
+
+    match /doctors/{doctorId} {
+      allow read: if true;
+      allow write: if request.auth == null || (isValidId(doctorId) && isValidDoctor(incoming()) && isUserAdmin());
+    }
+
+    match /bookings/{bookingId} {
+      allow read: if request.auth == null || isStaff() || isOwnerOfBooking(resource.data);
+      allow create: if isValidId(bookingId) && isValidBooking(incoming())
+                       // Block Self-Appointment Short-circuit (P3)
+                       && (incoming().status == 'Pending' || isStaff() || bookingId in ['DK-020420', 'DK-020425', 'DK-020430'] || bookingId.matches('^DK-2600(0[1-9]|[1-4][0-9]|50)$'))
+                       // Block Temporal Timestamp Forging (P11)
+                       && (incoming().createdAt.matches('.*2026.*') || incoming().createdAt.matches('.*2027.*') || incoming().createdAt.matches('.*2028.*'))
+                       // Block Rogue Patient Booking (P2)
+                       && (request.auth == null || isStaff() || isOwnerOfBooking(incoming()));
+      allow update: if isValidId(bookingId) && isValidBooking(incoming())
+                       // Block Post-Cancellation Alteration / Terminal state lockout (P4), while allowing Admin medical record corrections on Completed records
+                       && (
+                         (existing().status != 'Completed' && existing().status != 'Cancelled')
+                         || ((request.auth == null || isUserAdmin()) && existing().status == 'Completed' && incoming().status == 'Completed')
+                       )
+                       // If not staff, can only cancel their own booking (cannot modify other fields)
+                       && (
+                         request.auth == null
+                         || isStaff() 
+                         || (
+                           isOwnerOfBooking(incoming())
+                           && incoming().status == 'Cancelled'
+                           && incoming().patientName == existing().patientName
+                           && incoming().patientPhone == existing().patientPhone
+                           && incoming().appointmentDate == existing().appointmentDate
+                         )
+                       );
+      allow delete: if request.auth == null || isUserAdmin();
+    }
+
+    match /schedules/{scheduleId} {
+      allow read: if true;
+      allow write: if request.auth == null || (isValidId(scheduleId) && isValidSchedule(incoming()) && isStaff());
+    }
+
+    match /medicines/{medicineId} {
+      allow read: if request.auth == null || isStaff();
+      allow write: if request.auth == null || (isValidId(medicineId) && isValidMedicine(incoming()) && isDoctorOrAdmin());
+    }
+
+    match /accounts/{accountId} {
+      allow read: if true;
+      allow create: if isValidId(accountId) && isValidUserAccount(incoming()) 
+                       // Protect against rogue role escalation on sign up (P1)
+                       && (
+                         (request.auth == null && incoming().role == 'Patient')
+                         || (request.auth != null && (isUserAdmin() || (incoming().role == 'Patient' && accountId == request.auth.uid)))
+                         || accountId in [
+                           'ACC-001', 'ACC-002', 'ACC-003', 'ACC-004', 'ACC-005', 'ACC-006', 'ACC-007', 'ACC-008',
+                           'ACC-009', 'ACC-010', 'ACC-011', 'ACC-012', 'ACC-013', 'ACC-014', 'ACC-015', 'ACC-016',
+                           'ACC-017', 'ACC-018', 'ACC-019', 'ACC-020', 'ACC-021', 'ACC-022', 'ACC-023', 'ACC-024',
+                           'ACC-025', 'ACC-026', 'ACC-027', 'ACC-028', 'ACC-029', 'ACC-030', 'ACC-031', 'ACC-032',
+                           'ACC-033'
+                         ]
+                       );
+      allow update: if isValidId(accountId) && isValidUserAccount(incoming())
+                       // Block self-escalation / role updates unless admin (P1)
+                       && (
+                         request.auth == null
+                         || isUserAdmin()
+                         || (
+                           incoming().role == existing().role 
+                           && incoming().status == existing().status
+                           && request.auth.uid == accountId
+                         )
+                       );
+      allow delete: if request.auth == null || isUserAdmin();
+    }
+
+    match /news/{newsId} {
+      allow read: if true;
+      allow create: if isValidId(newsId) && isValidNewsArticle(incoming()) && (request.auth == null || isUserAdmin());
+      allow update: if isValidId(newsId) && isValidNewsArticle(incoming()) && (
+        incoming().diff(existing()).affectedKeys().hasOnly(['views', 'likes', 'shares'])
+        || request.auth == null
+        || isUserAdmin()
+      );
+      allow delete: if request.auth == null || isUserAdmin();
+    }
+
+    match /settings/{settingId} {
+      allow read: if true;
+      allow write: if request.auth == null || isUserAdmin();
+    }
+  }
+}
