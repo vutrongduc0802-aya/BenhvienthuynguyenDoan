@@ -391,6 +391,8 @@ ${patientSummary || 'Khách vãng lai (chưa đăng nhập).'}
       error instanceof SyntaxError ||
       errText.includes('503') ||
       errText.includes('500') ||
+      errText.includes('404') ||
+      errText.includes('NOT_FOUND') ||
       errText.includes('UNAVAILABLE') ||
       errText.includes('INTERNAL') ||
       errText.includes('high demand') ||
@@ -452,8 +454,8 @@ ${patientSummary || 'Khách vãng lai (chưa đăng nhập).'}
         if (settled || stallHedgeStarted || clientClosed || res.writableEnded) return;
         stallHedgeStarted = true;
         inFlightScheduled += 1;
-        const remaining = Math.min(6000, Math.max(3000, TOTAL_BUDGET_MS - (Date.now() - reqStart)));
-        callModelOnce('H2a', 'gemini-3.1-flash-lite', undefined, remaining)
+        const remaining = Math.min(7000, Math.max(3200, TOTAL_BUDGET_MS - (Date.now() - reqStart)));
+        callModelOnce('H2a', 'gemini-3.5-flash-lite', undefined, remaining)
           .then(finishSuccess)
           .catch(maybeReject);
       };
@@ -462,15 +464,15 @@ ${patientSummary || 'Khách vãng lai (chưa đăng nhập).'}
         if (settled || altModelStarted || clientClosed || res.writableEnded) return;
         altModelStarted = true;
         inFlightScheduled += 1;
-        const remaining = Math.min(7000, Math.max(3200, TOTAL_BUDGET_MS - (Date.now() - reqStart)));
+        const remaining = Math.min(7500, Math.max(3200, TOTAL_BUDGET_MS - (Date.now() - reqStart)));
         callModelOnce('H2b', 'gemini-4-hydrogen', ThinkingLevel.LOW, remaining)
           .then(finishSuccess)
           .catch(maybeReject);
       };
 
-      hedgeTimer = setTimeout(startStallHedge, 2200);
+      hedgeTimer = setTimeout(startAltModelHedge, 2500);
 
-      callModelOnce('P1', 'gemini-3.1-flash-lite', undefined, 6500)
+      callModelOnce('P1', 'gemini-3.5-flash-lite', undefined, 8000)
         .then(finishSuccess)
         .catch((err) => {
           if (!settled && isTransientError(err)) {
@@ -500,13 +502,13 @@ ${patientSummary || 'Khách vãng lai (chưa đăng nhập).'}
       isTransientError(err) &&
       remainingAfterWave1 >= 3500
     ) {
-      await new Promise((r) => setTimeout(r, 150));
+      await new Promise((r) => setTimeout(r, 400));
       if (!clientClosed && !res.writableEnded) {
         try {
-          const wave2Timeout = Math.min(6500, Math.max(3200, TOTAL_BUDGET_MS - (Date.now() - reqStart)));
+          const wave2Timeout = Math.min(7000, Math.max(3200, TOTAL_BUDGET_MS - (Date.now() - reqStart)));
           winner = await Promise.any([
-            callModelOnce('R3a', 'gemini-3.1-flash-lite', undefined, wave2Timeout),
-            callModelOnce('R3b', 'gemini-4-hydrogen', ThinkingLevel.LOW, Math.min(7500, wave2Timeout + 1000)),
+            callModelOnce('R3a', 'gemini-3.5-flash-lite', undefined, wave2Timeout),
+            callModelOnce('R3b', 'gemini-4-hydrogen', ThinkingLevel.LOW, Math.min(8000, wave2Timeout + 1000)),
           ]);
           abortAllInFlight();
         } catch (aggErr: any) {
@@ -518,12 +520,12 @@ ${patientSummary || 'Khách vãng lai (chưa đăng nhập).'}
             isTransientError(lastError) &&
             remainingAfterWave2 >= 3200
           ) {
-            await new Promise((r) => setTimeout(r, 200));
+            await new Promise((r) => setTimeout(r, 900));
             if (!clientClosed && !res.writableEnded) {
               try {
                 const wave3Timeout = Math.max(3000, TOTAL_BUDGET_MS - (Date.now() - reqStart));
                 winner = await Promise.any([
-                  callModelOnce('R4a', 'gemini-3.1-flash-lite', undefined, wave3Timeout),
+                  callModelOnce('R4a', 'gemini-3.5-flash-lite', undefined, wave3Timeout),
                   callModelOnce('R4b', 'gemini-4-hydrogen', ThinkingLevel.LOW, wave3Timeout),
                 ]);
                 abortAllInFlight();
